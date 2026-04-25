@@ -1,0 +1,151 @@
+name: 每日待辦推播通知
+
+on:
+  schedule:
+    # 台灣時間 08:00 = UTC 00:00
+    - cron: '0 0 * * *'
+    # 台灣時間 20:00 = UTC 12:00
+    - cron: '0 12 * * *'
+  workflow_dispatch:  # 允許手動觸發測試
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 取得待辦資料並推播
+        env:
+          FIREBASE_URL: ${{ secrets.FIREBASE_URL }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          python3 << 'PYEOF'
+          import urllib.request, urllib.error, json, os
+          from datetime import datetime, timedelta, timezone
+
+          # 台灣時間
+          TW = timezone(timedelta(hours=8))
+          now = datetime.now(TW)
+          today = now.strftime('%Y-%m-%d')
+          tomorrow = (now + timedelta(days=1)).strftime('%Y-%m-%d')
+          hour = now.hour
+          is_morning = hour < 12  # 08:00 跑
+          
+          FIREBASE_URL = os.environ['FIREBASE_URL']
+          NTFY_TOPIC   = os.environ['NTFY_TOPIC']
+
+          def fetch_firebase(path):
+              try:
+                  url = FIREBASE_URL.rstrip('/') + path + '.json'
+                  with urllib.request.urlopen(url, timeout=10) as r:
+                      return json.loads(r.read().decode())
+              except Exception as e:
+                  print(f'Firebase error: {e}')
+                  return None
+
+          def send_ntfy(title, message, priority=3):
+              try:
+                  payload = json.dumps({
+                      'topic': NTFY_TOPIC,
+                      'title': title,
+                      'message': message,
+                      'priority': priority,
+                      'tags': ['clipboard']
+                  }).encode()
+                  req = urllib.request.Request(
+                      'https://ntfy.sh/',
+                      data=payload,
+                      headers={'Content-Type': 'application/json'}
+                  )
+                  with urllib.request.urlopen(req, timeout=10) as r:
+                      print(f'Ntfy sent: {r.status}')
+              except Exception as e:
+                  print(f'Ntfy error: {e}')
+
+          # ── 待辦通知 ──────────────────────────────
+          todos = fetch_firebase('/todos')
+          if todos and is_morning:
+              items = list(todos.values()) if isinstance(todos, dict) else []
+              pending = [t for t in items if not t.get('done')]
+              
+              today_urgent = []
+              due_today = []
+              due_tomorrow = []
+              
+              for t in pending:
+                  due = t.get('due', '')
+                  if due == today:
+                      due_today.append(t)
+                  elif due == tomorrow:
+                      due_tomorrow.append(t)
+                  elif not due:
+                      today_urgent.append(t)
+              
+              # 早上 08:00：推送今日待辦摘要
+              lines = []
+              if due_today:
+                  lines.append('🔴 今天截止：')
+                  for t in due_today:
+                      lines.append('  • ' + t.get('title',''))
+              if due_tomorrow:
+                  lines.append('🟡 明天截止：')
+                  for t in due_tomorrow:
+                      lines.append('  • ' + t.get('title',''))
+              if today_urgent:
+                  lines.append('📋 待辦中 ('+str(len(pending))+'項未完成)')
+              
+              if lines:
+                  send_ntfy(
+                      '📋 早安！今日待辦提醒',
+                      '\n'.join(lines),
+                      priority=4 if (due_today or due_tomorrow) else 3
+                  )
+              else:
+                  send_ntfy('📋 早安！', '今天沒有緊急待辦，繼續加油！', priority=2)
+
+          # ── 截止日晚上二次提醒（20:00）────────────
+          if todos and not is_morning:
+              items = list(todos.values()) if isinstance(todos, dict) else []
+              pending = [t for t in items if not t.get('done')]
+              
+              due_today = [t for t in pending if t.get('due','') == today]
+              due_tomorrow = [t for t in pending if t.get('due','') == tomorrow]
+              
+              if due_today or due_tomorrow:
+                  lines = []
+                  if due_today:
+                      lines.append('🔴 今天截止（未完成）：')
+                      for t in due_today:
+                          lines.append('  • ' + t.get('title',''))
+                  if due_tomorrow:
+                      lines.append('🟡 明天截止：')
+                      for t in due_tomorrow:
+                          lines.append('  • ' + t.get('title',''))
+                  send_ntfy('⏰ 晚上提醒！截止日快到了', '\n'.join(lines), priority=4)
+                  
+          # ── 每月 25 號理財提醒 ─────────────────────
+          if now.day == 25 and is_morning:
+              finance = fetch_firebase('/finance')
+              if finance:
+                  items = list(finance.values()) if isinstance(finance, dict) else []
+                  lines = ['本月理財目標檢視：']
+                  for f in items:
+                      pct = round((f.get('current',0) / f['target']) * 100) if f.get('target') else 0
+                      lines.append(f"  • {f.get('name','')}：{pct}% ({f.get('current',0):,}/{f.get('target',0):,})")
+                  send_ntfy('📊 每月理財目標檢視', '\n'.join(lines), priority=3)
+
+          # ── 還債自訂日提醒 ──────────────────────────
+          if is_morning:
+              debt = fetch_firebase('/debt')
+              if debt:
+                  items = list(debt.values()) if isinstance(debt, dict) else []
+                  for d in items:
+                      if d.get('reviewDay') == now.day:
+                          remain = max(0, d.get('total',0) - d.get('paid',0))
+                          pct = round((d.get('paid',0) / d['total']) * 100) if d.get('total') else 0
+                          send_ntfy(
+                              '💳 還債檢視提醒：'+d.get('name',''),
+                              f"已還 {pct}%，剩餘 {remain:,} 元\n每月還 {d.get('monthly',0):,} 元",
+                              priority=3
+                          )
+          
+          print('Done!')
+          PYEOF
