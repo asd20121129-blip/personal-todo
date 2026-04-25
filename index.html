@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>📋 個人管理</title>
+<meta name="theme-color" content="#1a1a2e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="個人管理">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;700;900&family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0f0f1a;
+  --bg2:#16162a;
+  --bg3:#1e1e35;
+  --card:#22223a;
+  --border:#2e2e50;
+  --accent:#7c6af7;
+  --accent2:#f7a06a;
+  --accent3:#6af7b8;
+  --red:#f76a6a;
+  --yellow:#f7e06a;
+  --text:#e8e8f4;
+  --soft:#8888aa;
+  --shadow:rgba(124,106,247,0.15);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{
+  font-family:'Noto Sans TC',sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  background-image:
+    radial-gradient(ellipse at 20% 10%,rgba(124,106,247,.12) 0%,transparent 50%),
+    radial-gradient(ellipse at 80% 90%,rgba(106,247,184,.08) 0%,transparent 50%);
+}
+
+/* HEADER */
+header{
+  padding:1.5rem 1rem .8rem;
+  text-align:center;
+  border-bottom:1px solid var(--border);
+}
+.header-icon{font-size:2rem;display:block;animation:pulse 4s ease-in-out infinite;}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+header h1{
+  font-family:'Noto Serif TC',serif;
+  font-size:1.5rem;font-weight:900;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  margin-top:.3rem;letter-spacing:.08em;
+}
+.header-date{font-size:.75rem;color:var(--soft);margin-top:.2rem;letter-spacing:.1em;}
+
+/* TAB */
+.tab-nav{
+  display:flex;max-width:560px;margin:.8rem auto .5rem;
+  padding:0 .8rem;gap:.4rem;overflow-x:auto;
+  scrollbar-width:none;
+}
+.tab-nav::-webkit-scrollbar{display:none;}
+.tb{
+  flex-shrink:0;padding:.48rem .85rem;border-radius:100px;
+  border:1.5px solid var(--border);background:transparent;
+  font-family:'Noto Sans TC',sans-serif;font-size:.76rem;
+  font-weight:500;color:var(--soft);cursor:pointer;transition:all .2s;
+  white-space:nowrap;
+}
+.tb.active{
+  background:var(--accent);border-color:var(--accent);
+  color:white;box-shadow:0 0 16px rgba(124,106,247,.4);
+}
+
+.container{max-width:560px;margin:0 auto;padding:.5rem .8rem 5rem;}
+.tp{display:none;} .tp.active{display:block;}
+
+/* SECTION TITLE */
+.sec-title{
+  font-family:'Noto Serif TC',serif;
+  font-size:.85rem;font-weight:700;color:var(--soft);
+  letter-spacing:.12em;text-transform:uppercase;
+  margin:.9rem 0 .55rem;display:flex;align-items:center;gap:.4rem;
+}
+.sec-title::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* CARD */
+.card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:16px;padding:1rem 1.1rem;
+  margin-bottom:.7rem;box-shadow:0 4px 24px rgba(0,0,0,.3);
+}
+
+/* TODO ITEM */
+.todo-item{
+  display:flex;align-items:flex-start;gap:.75rem;
+  padding:.7rem .75rem;border-radius:12px;
+  border:1px solid var(--border);background:var(--bg3);
+  margin-bottom:.45rem;transition:all .2s;cursor:pointer;
+  position:relative;overflow:hidden;
+}
+.todo-item::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:3px;
+  border-radius:3px 0 0 3px;
+  background:var(--accent);
+}
+.todo-item.cat-bill::before{background:#f7e06a;}
+.todo-item.cat-work::before{background:#6ab4f7;}
+.todo-item.cat-home::before{background:#6af7b8;}
+.todo-item.cat-personal::before{background:#f76af0;}
+.todo-item.cat-finance::before{background:#f7a06a;}
+.todo-item.cat-debt::before{background:#f76a6a;}
+.todo-item.cat-other::before{background:#aaa;}
+.todo-item.done{opacity:.45;}
+.todo-item.done .todo-title{text-decoration:line-through;}
+.todo-item.overdue{border-color:rgba(247,106,106,.4);background:rgba(247,106,106,.05);}
+.todo-item.due-today{border-color:rgba(247,224,106,.4);background:rgba(247,224,106,.05);}
+.todo-item.due-soon{border-color:rgba(247,160,106,.3);background:rgba(247,160,106,.04);}
+
+.todo-check{
+  width:20px;height:20px;border-radius:50%;
+  border:2px solid var(--border);background:transparent;
+  flex-shrink:0;cursor:pointer;transition:all .2s;
+  display:flex;align-items:center;justify-content:center;
+  margin-top:.1rem;
+}
+.todo-check.done{background:var(--accent3);border-color:var(--accent3);}
+.todo-check.done::after{content:'✓';font-size:.72rem;color:#0f1a15;font-weight:700;}
+
+.todo-body{flex:1;min-width:0;}
+.todo-title{font-size:.88rem;font-weight:500;color:var(--text);line-height:1.4;}
+.todo-meta{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.3rem;align-items:center;}
+.todo-tag{
+  font-size:.62rem;padding:.1rem .42rem;border-radius:100px;
+  font-weight:500;letter-spacing:.04em;
+}
+.todo-due{font-size:.65rem;color:var(--soft);}
+.todo-due.overdue{color:var(--red);}
+.todo-due.today{color:var(--yellow);}
+.todo-due.soon{color:var(--accent2);}
+.todo-actions{display:flex;align-items:center;gap:.3rem;flex-shrink:0;}
+.t-del{background:none;border:none;color:var(--border);cursor:pointer;font-size:.85rem;padding:.2rem;transition:color .2s;}
+.t-del:hover{color:var(--red);}
+
+/* ADD TODO FORM */
+.add-form{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:16px;padding:1rem 1.1rem;margin-bottom:.7rem;
+}
+.add-form-title{
+  font-family:'Noto Serif TC',serif;font-size:.9rem;
+  font-weight:700;color:var(--text);margin-bottom:.8rem;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.form-row{display:flex;gap:.45rem;margin-bottom:.5rem;flex-wrap:wrap;}
+.fi{
+  flex:1;min-width:120px;padding:.52rem .75rem;
+  border:1px solid var(--border);border-radius:10px;
+  background:var(--bg3);font-family:'Noto Sans TC',sans-serif;
+  font-size:.82rem;color:var(--text);outline:none;
+}
+.fi:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(124,106,247,.15);}
+.fi::placeholder{color:var(--soft);}
+select.fi option{background:var(--bg2);}
+.add-btn-main{
+  width:100%;padding:.7rem;border-radius:12px;border:none;
+  background:linear-gradient(135deg,var(--accent),#5a4fd4);
+  color:white;font-family:'Noto Sans TC',sans-serif;
+  font-size:.88rem;font-weight:600;cursor:pointer;
+  box-shadow:0 4px 16px rgba(124,106,247,.35);transition:all .2s;
+  margin-top:.3rem;
+}
+.add-btn-main:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(124,106,247,.45);}
+
+/* SHOW ADD toggle */
+.toggle-add-btn{
+  width:100%;padding:.6rem;border-radius:12px;
+  border:1px dashed var(--border);background:transparent;
+  color:var(--soft);font-size:.82rem;cursor:pointer;
+  transition:all .2s;margin-bottom:.7rem;
+}
+.toggle-add-btn:hover{border-color:var(--accent);color:var(--accent);}
+
+/* FINANCE CARD */
+.fin-card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:16px;padding:1rem 1.1rem;margin-bottom:.7rem;
+  position:relative;overflow:hidden;
+}
+.fin-card::after{
+  content:'';position:absolute;top:-30px;right:-30px;
+  width:80px;height:80px;border-radius:50%;
+  background:rgba(124,106,247,.06);
+}
+.fin-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:.75rem;}
+.fin-name{font-family:'Noto Serif TC',serif;font-size:.95rem;font-weight:700;color:var(--text);}
+.fin-cat-badge{font-size:.65rem;padding:.12rem .5rem;border-radius:100px;margin-top:.2rem;display:inline-block;}
+.fin-actions{display:flex;gap:.4rem;}
+.fin-edit-btn,.fin-del-btn{
+  background:none;border:1px solid var(--border);border-radius:8px;
+  padding:.25rem .55rem;font-size:.7rem;cursor:pointer;transition:all .2s;color:var(--soft);
+}
+.fin-edit-btn:hover{border-color:var(--accent);color:var(--accent);}
+.fin-del-btn:hover{border-color:var(--red);color:var(--red);}
+
+/* PROGRESS BAR */
+.progress-wrap{margin-bottom:.6rem;}
+.progress-label{display:flex;justify-content:space-between;margin-bottom:.35rem;}
+.progress-label span{font-size:.72rem;color:var(--soft);}
+.progress-label strong{font-size:.78rem;color:var(--text);}
+.progress-bar{height:8px;background:var(--bg);border-radius:100px;overflow:hidden;}
+.progress-fill{height:100%;border-radius:100px;transition:width .6s ease;
+  background:linear-gradient(90deg,var(--accent),var(--accent2));}
+.progress-fill.danger{background:linear-gradient(90deg,var(--red),#f7a06a);}
+.progress-fill.good{background:linear-gradient(90deg,var(--accent3),#6af7e0);}
+.progress-pct{font-size:.75rem;font-weight:700;text-align:right;margin-top:.3rem;}
+
+/* DEBT SPECIAL */
+.debt-amount{
+  font-family:'Noto Serif TC',serif;
+  font-size:1.5rem;font-weight:900;
+  color:var(--red);letter-spacing:-.02em;
+}
+.debt-paid{font-size:.82rem;color:var(--accent3);font-weight:600;}
+.debt-remain{font-size:.78rem;color:var(--soft);margin-top:.15rem;}
+.debt-review{font-size:.68rem;color:var(--soft);margin-top:.4rem;
+  padding-top:.4rem;border-top:1px solid var(--border);}
+
+/* FINANCE SUMMARY TOP */
+.fin-summary{
+  display:flex;gap:.5rem;margin-bottom:.7rem;
+}
+.fin-stat{
+  flex:1;background:var(--card);border:1px solid var(--border);
+  border-radius:12px;padding:.65rem .5rem;text-align:center;
+}
+.fin-stat-num{
+  font-family:'Noto Serif TC',serif;font-size:1.1rem;
+  font-weight:900;display:block;
+}
+.fin-stat-label{font-size:.62rem;color:var(--soft);margin-top:.1rem;}
+
+/* REVIEW DATE */
+.review-chip{
+  display:inline-flex;align-items:center;gap:.3rem;
+  font-size:.68rem;padding:.2rem .6rem;border-radius:100px;
+  background:rgba(124,106,247,.15);color:var(--accent);
+  border:1px solid rgba(124,106,247,.3);margin-top:.5rem;
+}
+
+/* EMPTY */
+.empty{text-align:center;padding:2rem 1rem;color:var(--soft);font-size:.82rem;}
+
+/* MODAL */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.6);
+  z-index:200;display:flex;align-items:center;justify-content:center;
+  padding:1rem;
+}
+.modal{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:20px;padding:1.4rem;width:100%;max-width:380px;
+  box-shadow:0 16px 48px rgba(0,0,0,.5);
+}
+.modal-title{
+  font-family:'Noto Serif TC',serif;font-size:1rem;
+  font-weight:700;color:var(--text);margin-bottom:1rem;
+}
+.modal-btns{display:flex;gap:.5rem;margin-top:1rem;}
+.modal-btns button{
+  flex:1;padding:.65rem;border-radius:12px;border:none;
+  font-family:'Noto Sans TC',sans-serif;font-size:.84rem;
+  font-weight:600;cursor:pointer;transition:all .2s;
+}
+.mb-cancel{background:var(--bg3);color:var(--soft);}
+.mb-confirm{background:var(--accent);color:white;}
+.mb-confirm:hover{background:#6a58e0;}
+
+/* TOAST */
+.toast{
+  position:fixed;bottom:2rem;left:50%;
+  transform:translateX(-50%) translateY(100px);
+  background:var(--card);color:var(--text);
+  padding:.7rem 1.3rem;border-radius:100px;
+  font-size:.8rem;font-weight:500;
+  border:1px solid var(--border);
+  box-shadow:0 4px 20px rgba(0,0,0,.4);
+  transition:transform .35s cubic-bezier(.34,1.56,.64,1);
+  z-index:999;pointer-events:none;white-space:nowrap;
+}
+.toast.show{transform:translateX(-50%) translateY(0);}
+
+/* TAG COLORS */
+.tag-bill{background:rgba(247,224,106,.15);color:#f7e06a;}
+.tag-work{background:rgba(106,180,247,.15);color:#6ab4f7;}
+.tag-home{background:rgba(106,247,184,.15);color:#6af7b8;}
+.tag-personal{background:rgba(247,106,240,.15);color:#f76af0;}
+.tag-finance{background:rgba(247,160,106,.15);color:#f7a06a;}
+.tag-debt{background:rgba(247,106,106,.15);color:#f76a6a;}
+.tag-other{background:rgba(170,170,170,.15);color:#aaa;}
+
+.divider{height:1px;background:var(--border);margin:.5rem 0;}
+</style>
+</head>
+<body>
+
+<header>
+  <span class="header-icon">📋</span>
+  <h1>個人管理中心</h1>
+  <div class="header-date" id="header-date"></div>
+</header>
+
+<div class="tab-nav">
+  <button class="tb active" id="tab-todo" onclick="switchTab('todo')">✅ 待辦事項</button>
+  <button class="tb" id="tab-finance" onclick="switchTab('finance')">📊 理財目標</button>
+  <button class="tb" id="tab-debt" onclick="switchTab('debt')">💳 還債目標</button>
+</div>
+
+<div class="container">
+
+  <!-- ══ 待辦 TAB ══ -->
+  <div class="tp active" id="tp-todo">
+
+    <!-- 新增按鈕 -->
+    <button class="toggle-add-btn" id="toggle-add-btn" onclick="toggleAddForm()">＋ 新增待辦事項</button>
+
+    <!-- 新增表單 -->
+    <div class="add-form" id="add-form" style="display:none">
+      <div class="add-form-title">
+        <span>📝 新增待辦</span>
+        <button style="background:none;border:none;color:var(--soft);cursor:pointer;font-size:1rem;" onclick="toggleAddForm()">✕</button>
+      </div>
+      <div class="form-row">
+        <input class="fi" id="t-title" placeholder="待辦事項名稱" style="flex:2">
+        <select class="fi" id="t-cat">
+          <option value="bill">💰 繳費帳單</option>
+          <option value="work">💼 工作</option>
+          <option value="home">🏠 家事</option>
+          <option value="personal" selected>✂️ 個人</option>
+          <option value="finance">📊 理財</option>
+          <option value="debt">💳 還債</option>
+          <option value="other">📦 其他</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <input class="fi" type="date" id="t-due" placeholder="截止日期（選填）">
+        <select class="fi" id="t-repeat">
+          <option value="">不重複</option>
+          <option value="daily">每天</option>
+          <option value="weekly">每週</option>
+          <option value="monthly">每月</option>
+        </select>
+      </div>
+      <input class="fi" id="t-note" placeholder="備註（選填）" style="width:100%;margin-bottom:.5rem">
+      <button class="add-btn-main" onclick="addTodo()">➕ 新增</button>
+    </div>
+
+    <!-- 今日待辦 -->
+    <div class="sec-title">📌 今日 / 即將到期</div>
+    <div id="todo-urgent"></div>
+
+    <!-- 所有待辦 -->
+    <div class="sec-title">📋 所有待辦</div>
+    <div id="todo-all"></div>
+
+    <!-- 已完成 -->
+    <div class="sec-title" id="done-section-title" style="display:none">✅ 已完成</div>
+    <div id="todo-done"></div>
+
+  </div>
+
+  <!-- ══ 理財 TAB ══ -->
+  <div class="tp" id="tp-finance">
+
+    <div class="fin-summary" id="fin-summary"></div>
+
+    <button class="toggle-add-btn" id="toggle-fin-btn" onclick="toggleFinForm()">＋ 新增理財目標</button>
+
+    <div class="add-form" id="fin-form" style="display:none">
+      <div class="add-form-title">
+        <span>📊 新增理財目標</span>
+        <button style="background:none;border:none;color:var(--soft);cursor:pointer;font-size:1rem;" onclick="toggleFinForm()">✕</button>
+      </div>
+      <div class="form-row">
+        <input class="fi" id="f-name" placeholder="目標名稱（如：緊急備用金）" style="flex:2">
+      </div>
+      <div class="form-row">
+        <input class="fi" type="number" id="f-target" placeholder="目標金額">
+        <input class="fi" type="number" id="f-current" placeholder="目前已存">
+      </div>
+      <div class="form-row">
+        <input class="fi" type="number" id="f-monthly" placeholder="每月存入金額">
+        <input class="fi" id="f-note" placeholder="備註">
+      </div>
+      <button class="add-btn-main" onclick="addFinance()">➕ 新增目標</button>
+    </div>
+
+    <div class="sec-title">📊 理財目標清單</div>
+    <div id="fin-list"></div>
+    <div class="review-chip" style="margin-bottom:1rem">🗓️ 每月 25 號自動提醒檢視理財</div>
+  </div>
+
+  <!-- ══ 還債 TAB ══ -->
+  <div class="tp" id="tp-debt">
+
+    <div class="fin-summary" id="debt-summary"></div>
+
+    <button class="toggle-add-btn" id="toggle-debt-btn" onclick="toggleDebtForm()">＋ 新增還債目標</button>
+
+    <div class="add-form" id="debt-form" style="display:none">
+      <div class="add-form-title">
+        <span>💳 新增還債目標</span>
+        <button style="background:none;border:none;color:var(--soft);cursor:pointer;font-size:1rem;" onclick="toggleDebtForm()">✕</button>
+      </div>
+      <div class="form-row">
+        <input class="fi" id="d-name" placeholder="債務名稱（如：信用卡）" style="flex:2">
+      </div>
+      <div class="form-row">
+        <input class="fi" type="number" id="d-total" placeholder="總債務金額">
+        <input class="fi" type="number" id="d-paid" placeholder="已還金額">
+      </div>
+      <div class="form-row">
+        <input class="fi" type="number" id="d-monthly" placeholder="每月還款金額">
+        <input class="fi" type="number" id="d-review-day" placeholder="每月幾號檢視" min="1" max="31">
+      </div>
+      <input class="fi" id="d-note" placeholder="備註（如：利率、銀行）" style="width:100%;margin-bottom:.5rem">
+      <button class="add-btn-main" onclick="addDebt()">➕ 新增</button>
+    </div>
+
+    <div class="sec-title">💳 還債清單</div>
+    <div id="debt-list"></div>
+  </div>
+
+</div>
+
+<!-- 更新金額 Modal -->
+<div class="modal-overlay" id="update-modal" style="display:none" onclick="closeUpdateModal(event)">
+  <div class="modal">
+    <div class="modal-title" id="um-title">更新金額</div>
+    <div class="form-row" style="margin-bottom:.5rem">
+      <input class="fi" type="number" id="um-input" placeholder="輸入新金額" style="width:100%">
+    </div>
+    <div id="um-note" style="font-size:.75rem;color:var(--soft);margin-bottom:.3rem;"></div>
+    <div class="modal-btns">
+      <button class="mb-cancel" onclick="closeUpdateModal()">取消</button>
+      <button class="mb-confirm" onclick="confirmUpdate()">確認更新</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<script>
+firebase.initializeApp({
+  apiKey:"AIzaSyCkRVxaM8INj9gy62MEG5ko6nH7t-3uDJw",
+  authDomain:"eatwhat-49d7b.firebaseapp.com",
+  databaseURL:"https://eatwhat-49d7b-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId:"eatwhat-49d7b",
+  storageBucket:"eatwhat-49d7b.firebasestorage.app",
+  messagingSenderId:"625504079548",
+  appId:"1:625504079548:web:918ecdb03230c8112bcab9"
+});
+var db=firebase.database();
+
+// ── Config ─────────────────────────────────────────
+var NTFY='shen-personal-todo-2026';
+var CAT_LABEL={'bill':'💰 繳費帳單','work':'💼 工作','home':'🏠 家事','personal':'✂️ 個人','finance':'📊 理財','debt':'💳 還債','other':'📦 其他'};
+var CAT_CLASS={'bill':'tag-bill','work':'tag-work','home':'tag-home','personal':'tag-personal','finance':'tag-finance','debt':'tag-debt','other':'tag-other'};
+
+// ── State ──────────────────────────────────────────
+var allTodos={}, allFinance={}, allDebt={};
+var umKey='', umType='', umField='';
+
+// ── Date helpers ───────────────────────────────────
+var NOW=new Date();
+var TODAY=fd(NOW);
+
+function fd(d){return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());}
+function p2(n){return String(n).padStart(2,'0');}
+function addD(s,n){var d=new Date(s+'T00:00:00');d.setDate(d.getDate()+n);return fd(d);}
+function daysDiff(s){
+  var a=new Date(TODAY+'T00:00:00'),b=new Date(s+'T00:00:00');
+  return Math.round((b-a)/(1000*60*60*24));
+}
+function fmtDate(s){
+  if(!s)return'';
+  var p=s.split('-');
+  return parseInt(p[1])+'月'+parseInt(p[2])+'日';
+}
+function fmtMoney(n){
+  if(!n&&n!==0)return'—';
+  return Number(n).toLocaleString('zh-TW');
+}
+
+// Init header date
+(function(){
+  var d=NOW;
+  var days=['日','一','二','三','四','五','六'];
+  document.getElementById('header-date').textContent=
+    d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日 星期'+days[d.getDay()];
+})();
+
+// ── Toast ──────────────────────────────────────────
+function toast(m){
+  var t=document.getElementById('toast');
+  t.textContent=m;t.classList.add('show');
+  setTimeout(function(){t.classList.remove('show');},2500);
+}
+
+// ── Ntfy ──────────────────────────────────────────
+function sendNtfy(title,body){
+  fetch('https://ntfy.sh/',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({topic:NTFY,title:title,message:body,priority:4,tags:['clipboard']})
+  }).catch(function(){});
+}
+
+// ── Tab ────────────────────────────────────────────
+function switchTab(tab){
+  ['todo','finance','debt'].forEach(function(t){
+    document.getElementById('tp-'+t).classList.toggle('active',t===tab);
+    document.getElementById('tab-'+t).classList.toggle('active',t===tab);
+  });
+}
+
+// ── Form toggles ───────────────────────────────────
+function toggleAddForm(){
+  var f=document.getElementById('add-form');
+  var show=f.style.display==='none';
+  f.style.display=show?'block':'none';
+  if(show){document.getElementById('t-title').focus();}
+}
+function toggleFinForm(){
+  var f=document.getElementById('fin-form');
+  f.style.display=f.style.display==='none'?'block':'none';
+}
+function toggleDebtForm(){
+  var f=document.getElementById('debt-form');
+  f.style.display=f.style.display==='none'?'block':'none';
+}
+
+// ── TODO ───────────────────────────────────────────
+function addTodo(){
+  var title=document.getElementById('t-title').value.trim();
+  if(!title){toast('請填寫待辦名稱');return;}
+  var cat=document.getElementById('t-cat').value;
+  var due=document.getElementById('t-due').value;
+  var repeat=document.getElementById('t-repeat').value;
+  var note=document.getElementById('t-note').value.trim();
+  db.ref('todos').push({
+    title:title,cat:cat,due:due,repeat:repeat,
+    note:note,done:false,ts:Date.now()
+  }).then(function(){
+    toast('✅ 已新增：'+title);
+    document.getElementById('t-title').value='';
+    document.getElementById('t-due').value='';
+    document.getElementById('t-note').value='';
+  });
+}
+
+function toggleDone(key,cur){
+  db.ref('todos/'+key).update({done:!cur,doneAt:!cur?Date.now():null});
+  toast(!cur?'✅ 完成！':'↩️ 取消完成');
+}
+function delTodo(key){
+  db.ref('todos/'+key).remove();
+  toast('已刪除');
+}
+
+function renderTodos(data){
+  allTodos=data||{};
+  var all=Object.entries(allTodos).map(function(e){return Object.assign({},e[1],{_k:e[0]});});
+  var urgent=[], normal=[], done=[];
+
+  all.forEach(function(t){
+    if(t.done){done.push(t);return;}
+    if(t.due){
+      var diff=daysDiff(t.due);
+      if(diff<=1) urgent.push(t);
+      else normal.push(t);
+    } else {
+      normal.push(t);
+    }
+  });
+
+  // sort urgent by due
+  urgent.sort(function(a,b){return (a.due||'').localeCompare(b.due||'');});
+  normal.sort(function(a,b){return (a.due||'zzzz').localeCompare(b.due||'zzzz');});
+  done.sort(function(a,b){return (b.doneAt||0)-(a.doneAt||0);});
+
+  document.getElementById('todo-urgent').innerHTML=urgent.length?urgent.map(todoHTML).join(''):'<div class="empty" style="padding:.5rem">太棒了，沒有緊急待辦 🎉</div>';
+  document.getElementById('todo-all').innerHTML=normal.length?normal.map(todoHTML).join(''):'<div class="empty">目前沒有其他待辦</div>';
+
+  var doneEl=document.getElementById('todo-done');
+  var doneSec=document.getElementById('done-section-title');
+  if(done.length){
+    doneSec.style.display='flex';
+    doneEl.innerHTML=done.slice(0,5).map(todoHTML).join('');
+  } else {
+    doneSec.style.display='none';
+    doneEl.innerHTML='';
+  }
+}
+
+function todoHTML(t){
+  var dueLabel='', dueClass='', urgentClass='';
+  if(t.due){
+    var diff=daysDiff(t.due);
+    if(diff<0){dueLabel='⚠️ 已逾期 '+Math.abs(diff)+'天';dueClass='overdue';urgentClass=' overdue';}
+    else if(diff===0){dueLabel='🔴 今天截止';dueClass='today';urgentClass=' due-today';}
+    else if(diff===1){dueLabel='🟡 明天截止';dueClass='soon';urgentClass=' due-soon';}
+    else{dueLabel='📅 '+fmtDate(t.due)+(diff<=7?' ('+diff+'天後)':'');}
+  }
+  var repeatLabel=t.repeat?{'daily':'🔄每天','weekly':'🔄每週','monthly':'🔄每月'}[t.repeat]||'':'';
+  return '<div class="todo-item cat-'+t.cat+(t.done?' done':'')+urgentClass+'" data-key="'+t._k+'">' +
+    '<div class="todo-check'+(t.done?' done':'')+'" data-key="'+t._k+'" data-done="'+t.done+'"></div>'+
+    '<div class="todo-body">'+
+      '<div class="todo-title">'+t.title+'</div>'+
+      '<div class="todo-meta">'+
+        '<span class="todo-tag '+CAT_CLASS[t.cat]+'">'+CAT_LABEL[t.cat]+'</span>'+
+        (dueLabel?'<span class="todo-due '+dueClass+'">'+dueLabel+'</span>':'')+
+        (repeatLabel?'<span class="todo-due">'+repeatLabel+'</span>':'')+
+        (t.note?'<span class="todo-due">📝 '+t.note+'</span>':'')+
+      '</div>'+
+    '</div>'+
+    '<div class="todo-actions">'+
+      '<button class="t-del" data-key="'+t._k+'">✕</button>'+
+    '</div>'+
+  '</div>';
+}
+
+// Use event delegation for todo clicks
+document.getElementById('tp-todo').addEventListener('click',function(e){
+  var checkEl=e.target.closest('.todo-check');
+  var delEl=e.target.closest('.t-del');
+  if(checkEl){toggleDone(checkEl.getAttribute('data-key'),checkEl.getAttribute('data-done')==='true');return;}
+  if(delEl){delTodo(delEl.getAttribute('data-key'));return;}
+});
+
+// ── FINANCE ────────────────────────────────────────
+function addFinance(){
+  var name=document.getElementById('f-name').value.trim();
+  if(!name){toast('請填寫目標名稱');return;}
+  var target=parseFloat(document.getElementById('f-target').value)||0;
+  var current=parseFloat(document.getElementById('f-current').value)||0;
+  var monthly=parseFloat(document.getElementById('f-monthly').value)||0;
+  var note=document.getElementById('f-note').value.trim();
+  db.ref('finance').push({name:name,target:target,current:current,monthly:monthly,note:note,ts:Date.now()})
+    .then(function(){
+      toast('📊 已新增：'+name);
+      ['f-name','f-target','f-current','f-monthly','f-note'].forEach(function(id){document.getElementById(id).value='';});
+    });
+}
+
+function delFinance(key){db.ref('finance/'+key).remove();toast('已刪除');}
+
+function openUpdateModal(key,type,field,label,current){
+  umKey=key;umType=type;umField=field;
+  document.getElementById('um-title').textContent=label;
+  document.getElementById('um-input').value=current||'';
+  document.getElementById('um-note').textContent='目前：'+fmtMoney(current)+' 元';
+  document.getElementById('update-modal').style.display='flex';
+  setTimeout(function(){document.getElementById('um-input').focus();},100);
+}
+function closeUpdateModal(e){
+  if(e&&e.target!==document.getElementById('update-modal'))return;
+  document.getElementById('update-modal').style.display='none';
+  umKey='';umType='';umField='';
+}
+function confirmUpdate(){
+  if(!umKey)return;
+  var val=parseFloat(document.getElementById('um-input').value)||0;
+  var update={};update[umField]=val;update.updatedAt=Date.now();
+  db.ref(umType+'/'+umKey).update(update);
+  document.getElementById('update-modal').style.display='none';
+  toast('✅ 已更新！');
+  umKey='';umType='';umField='';
+}
+
+function renderFinance(data){
+  allFinance=data||{};
+  var all=Object.entries(allFinance).map(function(e){return Object.assign({},e[1],{_k:e[0]});});
+
+  // summary
+  var totalTarget=all.reduce(function(s,i){return s+(i.target||0);},0);
+  var totalCurrent=all.reduce(function(s,i){return s+(i.current||0);},0);
+  var totalMonthly=all.reduce(function(s,i){return s+(i.monthly||0);},0);
+  document.getElementById('fin-summary').innerHTML=
+    '<div class="fin-stat"><span class="fin-stat-num" style="color:var(--accent3)">'+fmtMoney(totalCurrent)+'</span><span class="fin-stat-label">已存（元）</span></div>'+
+    '<div class="fin-stat"><span class="fin-stat-num" style="color:var(--soft)">'+fmtMoney(totalTarget)+'</span><span class="fin-stat-label">目標（元）</span></div>'+
+    '<div class="fin-stat"><span class="fin-stat-num" style="color:var(--accent2)">'+fmtMoney(totalMonthly)+'</span><span class="fin-stat-label">每月存入</span></div>';
+
+  var list=document.getElementById('fin-list');
+  if(!all.length){list.innerHTML='<div class="empty">還沒有理財目標，新增第一個吧！</div>';return;}
+
+  var html='';
+  all.forEach(function(item){
+    var pct=item.target>0?Math.min(100,Math.round((item.current/item.target)*100)):0;
+    var remain=Math.max(0,(item.target||0)-(item.current||0));
+    var months=item.monthly>0?Math.ceil(remain/item.monthly):null;
+    html+='<div class="fin-card">'+
+      '<div class="fin-header">'+
+        '<div>'+
+          '<div class="fin-name">📊 '+item.name+'</div>'+
+          (item.note?'<span class="fin-cat-badge tag-finance">'+item.note+'</span>':'')+
+        '</div>'+
+        '<div class="fin-actions">'+
+          '<button class="fin-edit-btn" data-key="'+item._k+'" data-type="finance" data-field="current" data-label="更新已存金額" data-current="'+item.current+'">更新</button>'+
+          '<button class="fin-del-btn" data-key="'+item._k+'" data-type="finance">刪除</button>'+
+        '</div>'+
+      '</div>'+
+      '<div class="progress-wrap">'+
+        '<div class="progress-label">'+
+          '<span>已存 <strong>'+fmtMoney(item.current)+'</strong> 元</span>'+
+          '<span>目標 '+fmtMoney(item.target)+' 元</span>'+
+        '</div>'+
+        '<div class="progress-bar"><div class="progress-fill'+(pct>=80?' good':'')+'" style="width:'+pct+'%"></div></div>'+
+        '<div class="progress-pct" style="color:'+(pct>=80?'var(--accent3)':'var(--accent)')+'">'+pct+'%</div>'+
+      '</div>'+
+      '<div style="font-size:.72rem;color:var(--soft)">還差 <strong style="color:var(--text)">'+fmtMoney(remain)+'</strong> 元'+
+        (months?' · 約 <strong style="color:var(--accent2)">'+months+'</strong> 個月達標':'')+
+        (item.monthly?' · 每月存 '+fmtMoney(item.monthly)+' 元':'')+
+      '</div>'+
+    '</div>';
+  });
+  list.innerHTML=html;
+
+  // event delegation
+  document.getElementById('fin-list').querySelectorAll('.fin-edit-btn').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      openUpdateModal(this.getAttribute('data-key'),this.getAttribute('data-type'),
+        this.getAttribute('data-field'),this.getAttribute('data-label'),this.getAttribute('data-current'));
+    });
+  });
+  document.getElementById('fin-list').querySelectorAll('.fin-del-btn').forEach(function(btn){
+    btn.addEventListener('click',function(){delFinance(this.getAttribute('data-key'));});
+  });
+}
+
+// ── DEBT ───────────────────────────────────────────
+function addDebt(){
+  var name=document.getElementById('d-name').value.trim();
+  if(!name){toast('請填寫債務名稱');return;}
+  var total=parseFloat(document.getElementById('d-total').value)||0;
+  var paid=parseFloat(document.getElementById('d-paid').value)||0;
+  var monthly=parseFloat(document.getElementById('d-monthly').value)||0;
+  var reviewDay=parseInt(document.getElementById('d-review-day').value)||25;
+  var note=document.getElementById('d-note').value.trim();
+  db.ref('debt').push({name:name,total:total,paid:paid,monthly:monthly,reviewDay:reviewDay,note:note,ts:Date.now()})
+    .then(function(){
+      toast('💳 已新增：'+name);
+      ['d-name','d-total','d-paid','d-monthly','d-review-day','d-note'].forEach(function(id){document.getElementById(id).value='';});
+    });
+}
+
+function delDebt(key){db.ref('debt/'+key).remove();toast('已刪除');}
+
+function renderDebt(data){
+  allDebt=data||{};
+  var all=Object.entries(allDebt).map(function(e){return Object.assign({},e[1],{_k:e[0]});});
+
+  var totalDebt=all.reduce(function(s,i){return s+(i.total||0);},0);
+  var totalPaid=all.reduce(function(s,i){return s+(i.paid||0);},0);
+  var totalRemain=Math.max(0,totalDebt-totalPaid);
+  document.getElementById('debt-summary').innerHTML=
+    '<div class="fin-stat"><span class="fin-stat-num" style="color:var(--red)">'+fmtMoney(totalRemain)+'</span><span class="fin-stat-label">剩餘債務（元）</span></div>'+
+    '<div class="fin-stat"><span class="fin-stat-num" style="color:var(--accent3)">'+fmtMoney(totalPaid)+'</span><span class="fin-stat-label">已還（元）</span></div>'+
+    '<div class="fin-stat"><span class="fin-stat-num" style="color:var(--soft)">'+fmtMoney(totalDebt)+'</span><span class="fin-stat-label">總債務（元）</span></div>';
+
+  var list=document.getElementById('debt-list');
+  if(!all.length){list.innerHTML='<div class="empty">沒有債務記錄，太棒了！🎉</div>';return;}
+
+  var html='';
+  all.forEach(function(item){
+    var remain=Math.max(0,(item.total||0)-(item.paid||0));
+    var pct=item.total>0?Math.min(100,Math.round((item.paid/item.total)*100)):0;
+    var months=item.monthly>0?Math.ceil(remain/item.monthly):null;
+    html+='<div class="fin-card">'+
+      '<div class="fin-header">'+
+        '<div>'+
+          '<div class="fin-name">💳 '+item.name+'</div>'+
+          (item.note?'<span class="fin-cat-badge tag-debt">'+item.note+'</span>':'')+
+        '</div>'+
+        '<div class="fin-actions">'+
+          '<button class="fin-edit-btn" data-key="'+item._k+'" data-type="debt" data-field="paid" data-label="更新已還金額" data-current="'+item.paid+'">更新</button>'+
+          '<button class="fin-del-btn" data-key="'+item._k+'" data-type="debt">刪除</button>'+
+        '</div>'+
+      '</div>'+
+      '<div class="debt-amount">-'+fmtMoney(remain)+'</div>'+
+      '<div class="debt-paid">已還 '+fmtMoney(item.paid)+' 元</div>'+
+      '<div class="progress-wrap" style="margin-top:.6rem">'+
+        '<div class="progress-bar"><div class="progress-fill'+(pct>=80?' good':' danger')+'" style="width:'+pct+'%"></div></div>'+
+        '<div class="progress-pct" style="color:'+(pct>=80?'var(--accent3)':'var(--red)')+'">已還 '+pct+'%</div>'+
+      '</div>'+
+      '<div style="font-size:.72rem;color:var(--soft)">'+
+        (item.monthly?'每月還 <strong style="color:var(--text)">'+fmtMoney(item.monthly)+'</strong> 元':'')+
+        (months?' · 約 <strong style="color:var(--accent2)">'+months+'</strong> 個月還清':'')+
+      '</div>'+
+      '<div class="debt-review">🗓️ 每月 '+item.reviewDay+' 號提醒檢視</div>'+
+    '</div>';
+  });
+  list.innerHTML=html;
+
+  document.getElementById('debt-list').querySelectorAll('.fin-edit-btn').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      openUpdateModal(this.getAttribute('data-key'),this.getAttribute('data-type'),
+        this.getAttribute('data-field'),this.getAttribute('data-label'),this.getAttribute('data-current'));
+    });
+  });
+  document.getElementById('debt-list').querySelectorAll('.fin-del-btn').forEach(function(btn){
+    btn.addEventListener('click',function(){delDebt(this.getAttribute('data-key'));});
+  });
+}
+
+// ── Firebase Listeners ─────────────────────────────
+db.ref('todos').on('value',function(snap){renderTodos(snap.val());});
+db.ref('finance').on('value',function(snap){renderFinance(snap.val());});
+db.ref('debt').on('value',function(snap){renderDebt(snap.val());});
+
+// ── Enter key shortcuts ────────────────────────────
+document.getElementById('t-title').addEventListener('keydown',function(e){if(e.key==='Enter')addTodo();});
+document.getElementById('f-name').addEventListener('keydown',function(e){if(e.key==='Enter')addFinance();});
+document.getElementById('d-name').addEventListener('keydown',function(e){if(e.key==='Enter')addDebt();});
+document.getElementById('um-input').addEventListener('keydown',function(e){if(e.key==='Enter')confirmUpdate();});
+</script>
+</body>
+</html>
